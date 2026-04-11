@@ -1,11 +1,9 @@
-import { Pool } from "@neondatabase/serverless"
-import { PrismaNeon } from "@prisma/adapter-neon"
+import { PrismaNeonHttp } from "@prisma/adapter-neon"
 import { PrismaClient } from "@prisma/client"
 
-const connectionString = process.env.POSTGRES_URL
+const connectionString = process.env.POSTGRES_URL || process.env.POSTGRES_URL_NON_POOLING || ""
 
-const pool = new Pool({ connectionString })
-// @ts-ignore - Pool type mismatch between neon and prisma adapter versions
-const adapter = new PrismaNeon(pool)
+// @ts-ignore — adapter/driver type mismatch between versions
+const adapter = new PrismaNeonHttp(connectionString)
 
 export const prisma = new PrismaClient({ adapter })

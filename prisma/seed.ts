@@ -1,7 +1,11 @@
+import { PrismaNeonHttp } from "@prisma/adapter-neon"
 import { PrismaClient } from "@prisma/client"
 import bcrypt from "bcryptjs"
 
-const prisma = new PrismaClient()
+const connectionString = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL || ""
+// @ts-ignore
+const adapter = new PrismaNeonHttp(connectionString)
+const prisma = new PrismaClient({ adapter })
 
 const players = [
   { name: "Yassine", nickname: "Yass", email: "yassine@example.com" },
