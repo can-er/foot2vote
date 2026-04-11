@@ -31,9 +31,20 @@ function notFound(res: VercelResponse) {
   return res.status(404).json({ message: "Not found" })
 }
 
+function extractSegments(req: VercelRequest): string[] {
+  // Parse from req.url so it works whether vercel.json uses a rewrite
+  // (/api/auth/login → /api) or the function is hit directly.
+  const url = req.url || ""
+  const pathname = url.split("?")[0] || ""
+  const cleaned = pathname.replace(/^\/+/, "").replace(/\/+$/, "")
+  if (!cleaned) return []
+  const parts = cleaned.split("/")
+  if (parts[0] === "api") parts.shift()
+  return parts.filter(Boolean)
+}
+
 export default async function dispatcher(req: VercelRequest, res: VercelResponse) {
-  const raw = req.query.path
-  const segments = Array.isArray(raw) ? raw : raw ? [raw] : []
+  const segments = extractSegments(req)
 
   if (segments.length === 0) return notFound(res)
 
