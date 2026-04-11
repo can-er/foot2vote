@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { OAuth2Client } from "google-auth-library"
-import { prisma } from "../_lib/prisma"
-import { signToken } from "../_lib/auth"
+import { prisma } from "../../prisma"
+import { signToken } from "../../auth"
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ message: "Method not allowed" })
 
   const { credential } = req.body || {}

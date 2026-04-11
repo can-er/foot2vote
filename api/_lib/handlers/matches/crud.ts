@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
-import { authenticate, requireGroupAdmin } from "../_lib/auth"
-import { prisma } from "../_lib/prisma"
+import { authenticate, requireGroupAdmin } from "../../auth"
+import { prisma } from "../../prisma"
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const user = await authenticate(req)
     const id = req.query.id as string

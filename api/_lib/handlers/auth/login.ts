@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import bcrypt from "bcryptjs"
-import { prisma } from "../_lib/prisma"
-import { signToken } from "../_lib/auth"
+import { prisma } from "../../prisma"
+import { signToken } from "../../auth"
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ message: "Method not allowed" })
 
   const { email, password } = req.body || {}

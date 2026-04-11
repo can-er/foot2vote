@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
-import { authenticate, requireGroupAdmin } from "../../_lib/auth"
-import { prisma } from "../../_lib/prisma"
+import { authenticate, requireGroupAdmin } from "../../auth"
+import { prisma } from "../../prisma"
 
 function generateTempPassword(): string {
   // 12 chars, readable (no ambiguous 0/O/1/l)
@@ -13,7 +13,7 @@ function generateTempPassword(): string {
   return out
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ message: "Method not allowed" })
 
   try {

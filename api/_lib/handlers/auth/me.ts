@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
-import { authenticate } from "../_lib/auth"
-import { prisma } from "../_lib/prisma"
+import { authenticate } from "../../auth"
+import { prisma } from "../../prisma"
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "GET") return res.status(405).json({ message: "Method not allowed" })
 
   try {
