@@ -1,6 +1,6 @@
 import type { VercelRequest } from "@vercel/node"
 import jwt from "jsonwebtoken"
-import { prisma } from "./prisma"
+import { prisma } from "./prisma.js"
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me"
 
