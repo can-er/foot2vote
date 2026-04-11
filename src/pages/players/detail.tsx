@@ -1,14 +1,39 @@
+import { useState, useEffect } from "react"
 import { useParams, Link } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar"
-import { mockPlayerStats } from "@/src/lib/mock-data"
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Activity, Trophy, Target, Calendar } from "lucide-react"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { api } from "@/src/lib/api"
+import { useAuth } from "@/src/lib/auth-context"
+import type { PlayerStats } from "@/src/lib/types"
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Activity, Trophy, Target, Calendar, Loader2 } from "lucide-react"
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 
 export function PlayerDetailPage() {
   const { id } = useParams()
-  const stat = mockPlayerStats.find(s => s.user.id === id) || mockPlayerStats[0]
+  const { activeGroupId } = useAuth()
+  const [stat, setStat] = useState<PlayerStats | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!id || !activeGroupId) return
+    setLoading(true)
+    api.getPlayer(activeGroupId, id)
+      .then((res) => setStat(res.player))
+      .finally(() => setLoading(false))
+  }, [id, activeGroupId])
+
+  if (loading || !stat) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  const bestRating = stat.ratingHistory.length > 0
+    ? Math.max(...stat.ratingHistory.map((r) => r.average))
+    : stat.averageRating
 
   return (
     <div className="space-y-6">
@@ -58,51 +83,53 @@ export function PlayerDetailPage() {
             </div>
             <div className="bg-muted/50 p-4 rounded-xl flex flex-col items-center justify-center text-center">
               <Target className="h-5 w-5 text-purple-500 mb-2" />
-              <div className="text-2xl font-bold">{(stat.averageRating + 1.2).toFixed(1)}</div>
+              <div className="text-2xl font-bold">{bestRating.toFixed(1)}</div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Record</div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Évolution de la note</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={stat.ratingHistory} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-                <XAxis 
-                  dataKey="matchDate" 
-                  stroke="#94a3b8" 
-                  fontSize={12}
-                  tickFormatter={(val) => val.substring(5)} 
-                />
-                <YAxis 
-                  domain={[1, 10]} 
-                  stroke="#94a3b8" 
-                  fontSize={12}
-                  tickCount={10}
-                />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', borderRadius: '8px' }}
-                  itemStyle={{ color: '#22c55e' }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="average" 
-                  stroke="#22c55e" 
-                  strokeWidth={3}
-                  dot={{ r: 4, fill: '#22c55e', strokeWidth: 2, stroke: '#0f172a' }}
-                  activeDot={{ r: 6, strokeWidth: 0 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+      {stat.ratingHistory.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Evolution de la note</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={stat.ratingHistory} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                  <XAxis
+                    dataKey="matchDate"
+                    stroke="#94a3b8"
+                    fontSize={12}
+                    tickFormatter={(val) => val.substring(5)}
+                  />
+                  <YAxis
+                    domain={[1, 10]}
+                    stroke="#94a3b8"
+                    fontSize={12}
+                    tickCount={10}
+                  />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "#1e293b", borderColor: "#334155", borderRadius: "8px" }}
+                    itemStyle={{ color: "#22c55e" }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="average"
+                    stroke="#22c55e"
+                    strokeWidth={3}
+                    dot={{ r: 4, fill: "#22c55e", strokeWidth: 2, stroke: "#0f172a" }}
+                    activeDot={{ r: 6, strokeWidth: 0 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }

@@ -1,18 +1,39 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import { Card, CardContent } from "@/src/components/ui/card"
 import { Input } from "@/src/components/ui/input"
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar"
-import { mockPlayerStats } from "@/src/lib/mock-data"
-import { Search, TrendingUp, TrendingDown, Minus } from "lucide-react"
+import { api } from "@/src/lib/api"
+import { useAuth } from "@/src/lib/auth-context"
+import type { PlayerStats } from "@/src/lib/types"
+import { Search, TrendingUp, TrendingDown, Minus, Loader2 } from "lucide-react"
 
 export function PlayersPage() {
+  const { activeGroupId } = useAuth()
+  const [players, setPlayers] = useState<PlayerStats[]>([])
   const [search, setSearch] = useState("")
+  const [loading, setLoading] = useState(true)
 
-  const filteredPlayers = mockPlayerStats.filter(stat => 
-    stat.user.name.toLowerCase().includes(search.toLowerCase()) || 
+  useEffect(() => {
+    if (!activeGroupId) return
+    setLoading(true)
+    api.getPlayers(activeGroupId)
+      .then((res) => setPlayers(res.players))
+      .finally(() => setLoading(false))
+  }, [activeGroupId])
+
+  const filteredPlayers = players.filter(stat =>
+    stat.user.name.toLowerCase().includes(search.toLowerCase()) ||
     (stat.user.nickname && stat.user.nickname.toLowerCase().includes(search.toLowerCase()))
   )
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -40,7 +61,7 @@ export function PlayersPage() {
               <div className="text-right hidden sm:block">Forme</div>
               <div className="text-center">Tendance</div>
             </div>
-            
+
             {filteredPlayers.map((stat, index) => (
               <Link key={stat.user.id} to={`/players/${stat.user.id}`} className="block hover:bg-accent/50 transition-colors">
                 <div className="grid grid-cols-[3rem_1fr_4rem_4rem] sm:grid-cols-[4rem_1fr_6rem_6rem_4rem] items-center p-4">
@@ -72,10 +93,10 @@ export function PlayersPage() {
                 </div>
               </Link>
             ))}
-            
+
             {filteredPlayers.length === 0 && (
               <div className="p-8 text-center text-muted-foreground">
-                Aucun joueur trouvé.
+                Aucun joueur trouve.
               </div>
             )}
           </div>

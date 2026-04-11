@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { Link, useNavigate } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
 import { Input } from "@/src/components/ui/input"
@@ -6,103 +7,282 @@ import { Label } from "@/src/components/ui/label"
 import { Switch } from "@/src/components/ui/switch"
 import { Badge } from "@/src/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar"
-import { mockGroup, mockUsers } from "@/src/lib/mock-data"
-import { Copy, RefreshCw, Trash2, ShieldAlert } from "lucide-react"
+import { Modal } from "@/src/components/ui/modal"
+import { api } from "@/src/lib/api"
+import { useAuth } from "@/src/lib/auth-context"
+import { Copy, RefreshCw, Trash2, ShieldAlert, Loader2, LogOut, UserPlus, Check, ShieldCheck } from "lucide-react"
+
+type GroupDetail = {
+  id: string
+  name: string
+  slug: string
+  inviteCode: string
+  autoEval: boolean
+  teamSize: number
+  members: {
+    id: string
+    userId: string
+    role: string
+    user: { id: string; name: string; nickname?: string; email: string; avatarUrl?: string }
+  }[]
+}
+
+const TEAM_SIZES = [4, 5, 6, 7, 8, 11]
 
 export function SettingsPage() {
-  const [groupName, setGroupName] = useState(mockGroup.name)
-  const [autoEval, setAutoEval] = useState(mockGroup.settings.autoEval)
+  const { activeGroupId, user, logout, refreshUser } = useAuth()
+  const navigate = useNavigate()
+
+  const [group, setGroup] = useState<GroupDetail | null>(null)
+  const [groupName, setGroupName] = useState("")
+  const [autoEval, setAutoEval] = useState(false)
+  const [teamSize, setTeamSize] = useState(5)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  const [addMemberModal, setAddMemberModal] = useState(false)
+  const [newName, setNewName] = useState("")
+  const [newNickname, setNewNickname] = useState("")
+  const [newEmail, setNewEmail] = useState("")
+  const [addError, setAddError] = useState("")
+  const [addingMember, setAddingMember] = useState(false)
+  const [credentialsShown, setCredentialsShown] = useState<{ email: string; password: string } | null>(null)
+  const [credentialsCopied, setCredentialsCopied] = useState(false)
+
+  const loadGroup = async () => {
+    if (!activeGroupId) return
+    setLoading(true)
+    try {
+      const res = await api.getGroup(activeGroupId)
+      setGroup(res.group as GroupDetail)
+      setGroupName(res.group.name)
+      setAutoEval(res.group.autoEval)
+      setTeamSize((res.group as GroupDetail).teamSize || 5)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadGroup()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeGroupId])
+
+  const handleSave = async () => {
+    if (!activeGroupId) return
+    setSaving(true)
+    try {
+      await api.updateGroup(activeGroupId, { name: groupName, autoEval, teamSize })
+      await refreshUser()
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(mockGroup.inviteCode)
-    // Would show a toast here
+    if (group) navigator.clipboard.writeText(group.inviteCode)
   }
+
+  const handleRegenerateCode = async () => {
+    if (!activeGroupId) return
+    const res = await api.regenerateCode(activeGroupId)
+    setGroup((prev) => (prev ? { ...prev, inviteCode: res.inviteCode } : prev))
+  }
+
+  const handleRemoveMember = async (memberId: string) => {
+    if (!activeGroupId) return
+    await api.removeMember(activeGroupId, memberId)
+    setGroup((prev) => (prev ? { ...prev, members: prev.members.filter((m) => m.id !== memberId) } : prev))
+  }
+
+  const handleDeleteGroup = async () => {
+    if (!activeGroupId) return
+    await api.deleteGroup(activeGroupId)
+    await refreshUser()
+    navigate("/dashboard")
+  }
+
+  const handleAddMember = async () => {
+    if (!activeGroupId) return
+    setAddError("")
+    setAddingMember(true)
+    try {
+      const res = await api.createMember(activeGroupId, {
+        name: newName.trim(),
+        nickname: newNickname.trim() || undefined,
+        email: newEmail.trim(),
+      })
+      if (res.tempPassword) {
+        setCredentialsShown({ email: newEmail.trim(), password: res.tempPassword })
+      } else {
+        // Existing user was linked to the group
+        setAddMemberModal(false)
+      }
+      setNewName("")
+      setNewNickname("")
+      setNewEmail("")
+      await loadGroup()
+    } catch (err: any) {
+      setAddError(err.message)
+    } finally {
+      setAddingMember(false)
+    }
+  }
+
+  const handleCopyCredentials = () => {
+    if (!credentialsShown) return
+    navigator.clipboard.writeText(`Email: ${credentialsShown.email}\nMot de passe: ${credentialsShown.password}`)
+    setCredentialsCopied(true)
+    setTimeout(() => setCredentialsCopied(false), 2000)
+  }
+
+  const handleCloseCredentials = () => {
+    setCredentialsShown(null)
+    setAddMemberModal(false)
+    setCredentialsCopied(false)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  const isAdmin = group?.members.some((m) => m.userId === user?.id && m.role === "ADMIN")
 
   return (
     <div className="space-y-6 pb-16">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Paramètres du groupe</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Parametres du groupe</h1>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Général</CardTitle>
-          <CardDescription>Gérez les informations de base de votre groupe</CardDescription>
+          <CardTitle>General</CardTitle>
+          <CardDescription>Gerez les informations de base de votre groupe</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="groupName">Nom du groupe</Label>
-            <Input 
-              id="groupName" 
-              value={groupName} 
-              onChange={(e) => setGroupName(e.target.value)} 
+            <Input
+              id="groupName"
+              value={groupName}
+              onChange={(e) => setGroupName(e.target.value)}
+              disabled={!isAdmin}
             />
           </div>
+
+          <div className="space-y-2">
+            <Label>Format des matchs</Label>
+            <div className="flex flex-wrap gap-2">
+              {TEAM_SIZES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={!isAdmin}
+                  onClick={() => setTeamSize(s)}
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${
+                    teamSize === s
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background border-border hover:border-primary/50"
+                  } ${!isAdmin ? "opacity-50 cursor-not-allowed" : ""}`}
+                >
+                  {s}v{s}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {teamSize * 2} joueurs titulaires attendus par match.
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="inviteCode">Code d'invitation</Label>
             <div className="flex gap-2">
-              <Input id="inviteCode" value={mockGroup.inviteCode} readOnly className="font-mono bg-muted" />
+              <Input id="inviteCode" value={group?.inviteCode || ""} readOnly className="font-mono bg-muted" />
               <Button variant="outline" size="icon" onClick={handleCopyCode}>
                 <Copy className="h-4 w-4" />
               </Button>
-              <Button variant="outline" size="icon">
-                <RefreshCw className="h-4 w-4" />
-              </Button>
+              {isAdmin && (
+                <Button variant="outline" size="icon" onClick={handleRegenerateCode}>
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">Partagez ce code pour inviter de nouveaux joueurs.</p>
           </div>
         </CardContent>
-        <CardFooter>
-          <Button>Enregistrer les modifications</Button>
-        </CardFooter>
+        {isAdmin && (
+          <CardFooter>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Enregistrer les modifications
+            </Button>
+          </CardFooter>
+        )}
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Règles de notation</CardTitle>
-          <CardDescription>Configurez comment les joueurs sont évalués</CardDescription>
+          <CardTitle>Regles de notation</CardTitle>
+          <CardDescription>Configurez comment les joueurs sont evalues</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
-              <Label className="text-base">Auto-évaluation</Label>
+              <Label className="text-base">Auto-evaluation</Label>
               <p className="text-sm text-muted-foreground">
-                Autoriser les joueurs à se noter eux-mêmes.
+                Autoriser les joueurs a se noter eux-memes.
               </p>
             </div>
-            <Switch checked={autoEval} onCheckedChange={setAutoEval} />
+            <Switch checked={autoEval} onCheckedChange={setAutoEval} disabled={!isAdmin} />
           </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Membres ({mockUsers.length})</CardTitle>
-          <CardDescription>Gérez les membres de votre groupe</CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between">
+          <div>
+            <CardTitle>Membres ({group?.members.length || 0})</CardTitle>
+            <CardDescription>Gerez les membres de votre groupe</CardDescription>
+          </div>
+          {isAdmin && (
+            <Button size="sm" onClick={() => setAddMemberModal(true)}>
+              <UserPlus className="mr-2 h-4 w-4" />
+              Ajouter
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y">
-            {mockUsers.map((user, index) => (
-              <div key={user.id} className="flex items-center justify-between p-4">
+            {group?.members.map((member) => (
+              <div key={member.id} className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-3">
                   <Avatar>
                     <AvatarFallback className="bg-secondary text-secondary-foreground">
-                      {user.nickname?.substring(0, 2).toUpperCase() || user.name.substring(0, 2).toUpperCase()}
+                      {member.user.nickname?.substring(0, 2).toUpperCase() || member.user.name.substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium">{user.nickname || user.name}</p>
-                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                    <p className="font-medium">{member.user.nickname || member.user.name}</p>
+                    <p className="text-xs text-muted-foreground">{member.user.email}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {index === 0 ? (
+                  {member.role === "ADMIN" ? (
                     <Badge variant="default" className="bg-blue-500 hover:bg-blue-600">ADMIN</Badge>
                   ) : (
                     <Badge variant="outline">JOUEUR</Badge>
                   )}
-                  {index !== 0 && (
-                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                  {isAdmin && member.userId !== user?.id && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => handleRemoveMember(member.id)}
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
@@ -113,21 +293,127 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-destructive/50">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-destructive flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5" />
-            Zone de danger
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5" />
+            Securite
           </CardTitle>
-          <CardDescription>Actions irréversibles pour ce groupe</CardDescription>
+          <CardDescription>Gerer votre mot de passe et votre session</CardDescription>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            La suppression du groupe effacera définitivement tous les matchs, les statistiques et les historiques de votes.
-          </p>
-          <Button variant="destructive">Supprimer le groupe</Button>
+        <CardContent className="space-y-2">
+          <Button variant="outline" className="w-full" asChild>
+            <Link to="/auth/change-password">Changer mon mot de passe</Link>
+          </Button>
+          <Button variant="outline" className="w-full" onClick={logout}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Se deconnecter
+          </Button>
         </CardContent>
       </Card>
+
+      {isAdmin && (
+        <Card className="border-destructive/50">
+          <CardHeader>
+            <CardTitle className="text-destructive flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5" />
+              Zone de danger
+            </CardTitle>
+            <CardDescription>Actions irreversibles pour ce groupe</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              La suppression du groupe effacera definitivement tous les matchs, les statistiques et les historiques de votes.
+            </p>
+            <Button variant="destructive" onClick={handleDeleteGroup}>
+              Supprimer le groupe
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Add member modal */}
+      <Modal
+        open={addMemberModal && !credentialsShown}
+        onClose={() => setAddMemberModal(false)}
+        title="Ajouter un joueur"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Cree un compte pour un joueur qui n'a pas envie de s'inscrire lui-meme. Un mot de passe temporaire sera
+            affiche une seule fois a l'ecran — transmets-le au joueur, il devra le changer a sa premiere connexion.
+          </p>
+          {addError && (
+            <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-lg">{addError}</div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="newName">Nom complet</Label>
+            <Input id="newName" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Yassine" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="newNickname">Surnom (optionnel)</Label>
+            <Input id="newNickname" value={newNickname} onChange={(e) => setNewNickname(e.target.value)} placeholder="Yass" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="newEmail">Email</Label>
+            <Input
+              id="newEmail"
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="yassine@example.com"
+            />
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setAddMemberModal(false)}>
+              Annuler
+            </Button>
+            <Button onClick={handleAddMember} disabled={addingMember || !newName.trim() || !newEmail.trim()}>
+              {addingMember ? <Loader2 className="h-4 w-4 animate-spin" /> : "Creer le compte"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Credentials reveal modal */}
+      <Modal
+        open={!!credentialsShown}
+        onClose={handleCloseCredentials}
+        title="Compte cree !"
+      >
+        {credentialsShown && (
+          <div className="space-y-4">
+            <div className="bg-orange-500/10 border border-orange-500/40 text-orange-500 text-sm p-3 rounded-lg">
+              <strong>Important :</strong> ce mot de passe ne sera <strong>plus jamais affiche</strong>. Copie-le
+              maintenant et transmets-le au joueur. Il devra le changer a sa premiere connexion.
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs uppercase text-muted-foreground">Email</Label>
+              <div className="font-mono text-sm bg-muted p-2 rounded">{credentialsShown.email}</div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs uppercase text-muted-foreground">Mot de passe temporaire</Label>
+              <div className="font-mono text-sm bg-muted p-2 rounded break-all">{credentialsShown.password}</div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={handleCopyCredentials}>
+                {credentialsCopied ? (
+                  <>
+                    <Check className="mr-2 h-4 w-4" />
+                    Copie
+                  </>
+                ) : (
+                  <>
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copier les credentials
+                  </>
+                )}
+              </Button>
+              <Button onClick={handleCloseCredentials}>J'ai note, fermer</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

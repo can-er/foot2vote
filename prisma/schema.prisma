@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  name                String
+  nickname            String?
+  avatarUrl           String?
+  passwordHash        String?
+  googleId            String?  @unique
+  mustChangePassword  Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  memberships     GroupMember[]
+  matchPlayers    MatchPlayer[]
+  ratingsGiven    Rating[]      @relation("voter")
+  ratingsReceived Rating[]      @relation("rated")
+}
+
+model Group {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  inviteCode String   @unique @default(cuid())
+  autoEval   Boolean  @default(false)
+  teamSize   Int      @default(5)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  members GroupMember[]
+  matches Match[]
+}
+
+model GroupMember {
+  id      String @id @default(cuid())
+  userId  String
+  groupId String
+  role    Role   @default(PLAYER)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+}
+
+enum Role {
+  ADMIN
+  PLAYER
+}
+
+model Match {
+  id                 String      @id @default(cuid())
+  groupId            String
+  date               DateTime
+  location           String
+  status             MatchStatus @default(PLANNED)
+  scoreTeamA         Int?
+  scoreTeamB         Int?
+  cancellationReason String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  group   Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  players MatchPlayer[]
+  ratings Rating[]
+}
+
+enum MatchStatus {
+  PLANNED
+  IN_PROGRESS
+  FINISHED
+  VOTING_CLOSED
+  CANCELLED
+}
+
+model MatchPlayer {
+  id               String   @id @default(cuid())
+  matchId          String
+  userId           String
+  team             Team?
+  role             MatchRole @default(STARTER)
+  forfait          Boolean  @default(false)
+  forfaitReason    String?
+  substituteOrder  Int?
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+}
+
+enum Team {
+  A
+  B
+}
+
+enum MatchRole {
+  STARTER
+  SUBSTITUTE
+}
+
+model Rating {
+  id      String @id @default(cuid())
+  matchId String
+  voterId String
+  ratedId String
+  score   Float
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  voter User  @relation("voter", fields: [voterId], references: [id], onDelete: Cascade)
+  rated User  @relation("rated", fields: [ratedId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, voterId, ratedId])
+}

@@ -1,13 +1,16 @@
 import { NavLink } from "react-router-dom"
 import { Home, Calendar, Users, UserCircle } from "lucide-react"
 import { cn } from "@/src/lib/utils"
+import { useAuth } from "@/src/lib/auth-context"
 
 export function BottomNav() {
+  const { user } = useAuth()
+
   const navItems = [
     { to: "/dashboard", icon: Home, label: "Accueil" },
     { to: "/matches", icon: Calendar, label: "Matchs" },
     { to: "/players", icon: Users, label: "Joueurs" },
-    { to: "/players/u1", icon: UserCircle, label: "Profil" }, // Hardcoded to current user for mock
+    { to: `/players/${user?.id}`, icon: UserCircle, label: "Profil" },
   ]
 
   return (
