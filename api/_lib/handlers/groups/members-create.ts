@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
-import { authenticate, requireGroupAdmin } from "../../auth"
-import { prisma } from "../../prisma"
+import { authenticate, requireGroupAdmin } from "../../auth.js"
+import { prisma } from "../../prisma.js"
 
 function generateTempPassword(): string {
   // 12 chars, readable (no ambiguous 0/O/1/l)

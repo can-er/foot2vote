@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import crypto from "crypto"
-import { authenticate, requireGroupAdmin } from "../../auth"
-import { prisma } from "../../prisma"
+import { authenticate, requireGroupAdmin } from "../../auth.js"
+import { prisma } from "../../prisma.js"
 
 export async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ message: "Method not allowed" })

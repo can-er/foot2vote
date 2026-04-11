@@ -1,31 +1,31 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 
 // Auth
-import { handler as authLogin } from "./_lib/handlers/auth/login"
-import { handler as authRegister } from "./_lib/handlers/auth/register"
-import { handler as authGoogle } from "./_lib/handlers/auth/google"
-import { handler as authMe } from "./_lib/handlers/auth/me"
-import { handler as authChangePassword } from "./_lib/handlers/auth/change-password"
+import { handler as authLogin } from "./_lib/handlers/auth/login.js"
+import { handler as authRegister } from "./_lib/handlers/auth/register.js"
+import { handler as authGoogle } from "./_lib/handlers/auth/google.js"
+import { handler as authMe } from "./_lib/handlers/auth/me.js"
+import { handler as authChangePassword } from "./_lib/handlers/auth/change-password.js"
 
 // Groups
-import { handler as groupsJoin } from "./_lib/handlers/groups/join"
-import { handler as groupsCrud } from "./_lib/handlers/groups/crud"
-import { handler as groupsBalance } from "./_lib/handlers/groups/balance"
-import { handler as groupsMembersCreate } from "./_lib/handlers/groups/members-create"
-import { handler as groupsMembersDelete } from "./_lib/handlers/groups/members-delete"
-import { handler as groupsPlayersList } from "./_lib/handlers/groups/players-list"
-import { handler as groupsPlayerGet } from "./_lib/handlers/groups/player-get"
-import { handler as groupsRegenerateCode } from "./_lib/handlers/groups/regenerate-code"
+import { handler as groupsJoin } from "./_lib/handlers/groups/join.js"
+import { handler as groupsCrud } from "./_lib/handlers/groups/crud.js"
+import { handler as groupsBalance } from "./_lib/handlers/groups/balance.js"
+import { handler as groupsMembersCreate } from "./_lib/handlers/groups/members-create.js"
+import { handler as groupsMembersDelete } from "./_lib/handlers/groups/members-delete.js"
+import { handler as groupsPlayersList } from "./_lib/handlers/groups/players-list.js"
+import { handler as groupsPlayerGet } from "./_lib/handlers/groups/player-get.js"
+import { handler as groupsRegenerateCode } from "./_lib/handlers/groups/regenerate-code.js"
 
 // Matches
-import { handler as matchesListCreate } from "./_lib/handlers/matches/list-create"
-import { handler as matchesCrud } from "./_lib/handlers/matches/crud"
-import { handler as matchesDuplicate } from "./_lib/handlers/matches/duplicate"
-import { handler as matchesVote } from "./_lib/handlers/matches/vote"
-import { handler as matchesResults } from "./_lib/handlers/matches/results"
-import { handler as matchesSubstitutes } from "./_lib/handlers/matches/substitutes"
-import { handler as matchesReplacePlayer } from "./_lib/handlers/matches/replace-player"
-import { handler as matchesForfait } from "./_lib/handlers/matches/forfait"
+import { handler as matchesListCreate } from "./_lib/handlers/matches/list-create.js"
+import { handler as matchesCrud } from "./_lib/handlers/matches/crud.js"
+import { handler as matchesDuplicate } from "./_lib/handlers/matches/duplicate.js"
+import { handler as matchesVote } from "./_lib/handlers/matches/vote.js"
+import { handler as matchesResults } from "./_lib/handlers/matches/results.js"
+import { handler as matchesSubstitutes } from "./_lib/handlers/matches/substitutes.js"
+import { handler as matchesReplacePlayer } from "./_lib/handlers/matches/replace-player.js"
+import { handler as matchesForfait } from "./_lib/handlers/matches/forfait.js"
 
 function notFound(res: VercelResponse) {
   return res.status(404).json({ message: "Not found" })

@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { OAuth2Client } from "google-auth-library"
-import { prisma } from "../../prisma"
-import { signToken } from "../../auth"
+import { prisma } from "../../prisma.js"
+import { signToken } from "../../auth.js"
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
 

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
-import { authenticate } from "../../auth"
-import { prisma } from "../../prisma"
+import { authenticate } from "../../auth.js"
+import { prisma } from "../../prisma.js"
 
 export async function handler(req: VercelRequest, res: VercelResponse) {
   try {
