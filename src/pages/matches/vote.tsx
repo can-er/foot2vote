@@ -3,7 +3,6 @@ import { useParams, useNavigate, Link } from "react-router-dom"
 import { Card, CardContent } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar"
-import { Slider } from "@/src/components/ui/slider"
 import { Progress } from "@/src/components/ui/progress"
 import { api } from "@/src/lib/api"
 import { useAuth } from "@/src/lib/auth-context"
@@ -108,20 +107,30 @@ export function VotePage() {
                 </div>
               </div>
 
-              <div className="px-2">
-                <Slider
-                  defaultValue={[5]}
-                  max={10}
-                  min={1}
-                  step={0.5}
-                  value={[ratings[mp.userId] || 5]}
-                  onValueChange={(val) => handleRate(mp.userId, val[0])}
-                  className="py-4"
-                />
-                <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                  <span>1 (Cata)</span>
-                  <span>5 (Moyen)</span>
-                  <span>10 (Parfait)</span>
+              <div className="space-y-2">
+                <div className="grid grid-cols-10 gap-1.5">
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((score) => {
+                    const selected = ratings[mp.userId] === score
+                    return (
+                      <button
+                        key={score}
+                        type="button"
+                        onClick={() => handleRate(mp.userId, score)}
+                        className={`h-10 rounded-md border text-sm font-semibold transition ${
+                          selected
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-background border-border text-muted-foreground hover:border-primary/60 hover:text-foreground"
+                        }`}
+                      >
+                        {score}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="flex justify-between text-xs text-muted-foreground px-1">
+                  <span>1 · Cata</span>
+                  <span>5 · Moyen</span>
+                  <span>10 · Parfait</span>
                 </div>
               </div>
             </CardContent>
