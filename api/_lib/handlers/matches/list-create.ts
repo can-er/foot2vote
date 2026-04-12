@@ -25,34 +25,43 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
       }
       await requireGroupMember(user.id, groupId)
 
+      // Create match first, then players one by one (Neon HTTP mode doesn't support transactions/nested creates)
       const match = await prisma.match.create({
-        data: {
-          groupId,
-          date: new Date(date),
-          location,
-          players: {
-            create: [
-              ...playerIds.map((userId: string) => ({
-                userId,
-                role: "STARTER" as const,
-                team: teams?.A?.includes(userId) ? ("A" as const) : teams?.B?.includes(userId) ? ("B" as const) : null,
-              })),
-              ...substituteIds.map((userId: string, idx: number) => ({
-                userId,
-                role: "SUBSTITUTE" as const,
-                substituteOrder: idx,
-                team: null,
-              })),
-            ],
+        data: { groupId, date: new Date(date), location },
+      })
+
+      for (const userId of playerIds) {
+        await prisma.matchPlayer.create({
+          data: {
+            matchId: match.id,
+            userId,
+            role: "STARTER",
+            team: teams?.A?.includes(userId) ? "A" : teams?.B?.includes(userId) ? "B" : null,
           },
-        },
+        })
+      }
+
+      for (let i = 0; i < substituteIds.length; i++) {
+        await prisma.matchPlayer.create({
+          data: {
+            matchId: match.id,
+            userId: substituteIds[i],
+            role: "SUBSTITUTE",
+            substituteOrder: i,
+            team: null,
+          },
+        })
+      }
+
+      const result = await prisma.match.findUnique({
+        where: { id: match.id },
         include: {
           players: {
             include: { user: { select: { id: true, email: true, name: true, nickname: true, avatarUrl: true } } },
           },
         },
       })
-      return res.status(201).json({ match })
+      return res.status(201).json({ match: result })
     }
 
     return res.status(405).json({ message: "Method not allowed" })

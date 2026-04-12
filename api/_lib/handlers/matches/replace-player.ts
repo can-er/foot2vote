@@ -32,26 +32,22 @@ export async function handler(req: VercelRequest, res: VercelResponse) {
     // The replacement inherits the team of the player leaving
     const targetTeam = outPlayer.team
 
-    await prisma.$transaction(async (tx) => {
-      // Mark the leaving player as forfait + switch his role to substitute so he keeps a trace but isn't a starter
-      await tx.matchPlayer.update({
-        where: { id: outPlayer.id },
-        data: { forfait: true, role: "SUBSTITUTE", team: null, substituteOrder: 999 },
-      })
-
-      if (inPlayer) {
-        // Promote an existing substitute to starter
-        await tx.matchPlayer.update({
-          where: { id: inPlayer.id },
-          data: { role: "STARTER", team: targetTeam, substituteOrder: null },
-        })
-      } else {
-        // Or add a new player as starter directly
-        await tx.matchPlayer.create({
-          data: { matchId, userId: inUserId, role: "STARTER", team: targetTeam },
-        })
-      }
+    // Sequential updates (Neon HTTP mode doesn't support interactive transactions)
+    await prisma.matchPlayer.update({
+      where: { id: outPlayer.id },
+      data: { forfait: true, role: "SUBSTITUTE", team: null, substituteOrder: 999 },
     })
+
+    if (inPlayer) {
+      await prisma.matchPlayer.update({
+        where: { id: inPlayer.id },
+        data: { role: "STARTER", team: targetTeam, substituteOrder: null },
+      })
+    } else {
+      await prisma.matchPlayer.create({
+        data: { matchId, userId: inUserId, role: "STARTER", team: targetTeam },
+      })
+    }
 
     const updated = await prisma.match.findUnique({
       where: { id: matchId },
