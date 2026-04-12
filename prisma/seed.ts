@@ -72,15 +72,17 @@ async function main() {
   const now = Date.now()
   const DAY = 86400000
 
+  // PLANNED match: admin can launch → score → close votes
   const match1 = await prisma.match.create({
     data: {
       groupId: group.id,
-      date: new Date(now + DAY * 2),
+      date: new Date(now + DAY * 3),
       location: "UrbanSoccer Courbevoie",
       status: "PLANNED",
     },
   })
 
+  // FINISHED match: players can vote (Kevin is in the lineup)
   const match2 = await prisma.match.create({
     data: {
       groupId: group.id,
@@ -92,6 +94,7 @@ async function main() {
     },
   })
 
+  // VOTING_CLOSED: historical data to show stats and rankings
   const match3 = await prisma.match.create({
     data: {
       groupId: group.id,
@@ -116,28 +119,46 @@ async function main() {
 
   console.log("Created 4 matches")
 
-  // Add 10 players to match2, match3, match4
-  const matchPlayers = users.slice(0, 10)
-  for (const match of [match2, match3, match4]) {
-    for (let i = 0; i < matchPlayers.length; i++) {
+  // Starters: 10 first users balanced across A and B
+  const starters = users.slice(0, 10)
+  // Substitutes: next 2 users, demo for the "remplaçants" flow
+  const substitutes = users.slice(10, 12)
+
+  for (const match of [match1, match2, match3, match4]) {
+    for (let i = 0; i < starters.length; i++) {
       await prisma.matchPlayer.create({
         data: {
           matchId: match.id,
-          userId: matchPlayers[i].id,
+          userId: starters[i].id,
+          role: "STARTER",
           team: i < 5 ? "A" : "B",
         },
       })
+    }
+    // Only the upcoming match gets substitutes pre-filled
+    if (match.id === match1.id) {
+      for (let i = 0; i < substitutes.length; i++) {
+        await prisma.matchPlayer.create({
+          data: {
+            matchId: match.id,
+            userId: substitutes[i].id,
+            role: "SUBSTITUTE",
+            substituteOrder: i,
+            team: null,
+          },
+        })
+      }
     }
   }
 
   console.log("Added players to matches")
 
-  // Add ratings for VOTING_CLOSED matches
+  // Ratings for VOTING_CLOSED matches (integer scores 4..10)
   for (const match of [match3, match4]) {
-    for (const voter of matchPlayers) {
-      for (const rated of matchPlayers) {
+    for (const voter of starters) {
+      for (const rated of starters) {
         if (voter.id === rated.id) continue
-        const score = Math.round((4 + Math.random() * 6) * 2) / 2 // 4.0 to 10.0, step 0.5
+        const score = 4 + Math.floor(Math.random() * 7) // 4..10 inclusive
         await prisma.rating.create({
           data: {
             matchId: match.id,
@@ -152,7 +173,8 @@ async function main() {
 
   console.log("Added ratings for closed matches")
   console.log("Seed complete!")
-  console.log(`\nLogin: yassine@example.com / password123`)
+  console.log(`\nAdmin login: yassine@example.com / password123`)
+  console.log(`Player login: kevin@example.com / password123`)
 }
 
 main()
