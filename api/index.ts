@@ -17,6 +17,9 @@ import { handler as groupsPlayersList } from "./_lib/handlers/groups/players-lis
 import { handler as groupsPlayerGet } from "./_lib/handlers/groups/player-get.js"
 import { handler as groupsRegenerateCode } from "./_lib/handlers/groups/regenerate-code.js"
 
+// Admin
+import { handler as adminResetDb } from "./_lib/handlers/admin/reset-db.js"
+
 // Matches
 import { handler as matchesListCreate } from "./_lib/handlers/matches/list-create.js"
 import { handler as matchesCrud } from "./_lib/handlers/matches/crud.js"
@@ -58,6 +61,8 @@ export default async function dispatcher(req: VercelRequest, res: VercelResponse
         return dispatchGroups(rest, req, res)
       case "matches":
         return dispatchMatches(rest, req, res)
+      case "admin":
+        return dispatchAdmin(rest, req, res)
       default:
         return notFound(res)
     }
@@ -159,6 +164,16 @@ function dispatchMatches(segments: string[], req: VercelRequest, res: VercelResp
       return matchesReplacePlayer(req, res)
     case "forfait":
       return matchesForfait(req, res)
+    default:
+      return notFound(res)
+  }
+}
+
+function dispatchAdmin(segments: string[], req: VercelRequest, res: VercelResponse) {
+  const [action] = segments
+  switch (action) {
+    case "reset-db":
+      return adminResetDb(req, res)
     default:
       return notFound(res)
   }

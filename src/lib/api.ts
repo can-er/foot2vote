@@ -57,6 +57,16 @@ class ApiClient {
     return this.request<{ success: boolean }>("POST", "/auth/change-password", data)
   }
 
+  resetDemoDatabase() {
+    return this.request<{
+      success: boolean
+      users: number
+      matches: number
+      adminEmail: string
+      playerEmail: string
+    }>("POST", "/admin/reset-db")
+  }
+
   getMe() {
     return this.request<{ user: User; groups: (Group & { role: string })[] }>("GET", "/auth/me")
   }

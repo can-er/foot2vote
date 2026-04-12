@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback } from "@/src/components/ui/avatar"
 import { Modal } from "@/src/components/ui/modal"
 import { api } from "@/src/lib/api"
 import { useAuth } from "@/src/lib/auth-context"
-import { Copy, RefreshCw, Trash2, ShieldAlert, Loader2, LogOut, UserPlus, Check, ShieldCheck } from "lucide-react"
+import { Copy, RefreshCw, Trash2, ShieldAlert, Loader2, LogOut, UserPlus, Check, ShieldCheck, FlaskConical, Undo2 } from "lucide-react"
 
 type GroupDetail = {
   id: string
@@ -48,6 +48,12 @@ export function SettingsPage() {
   const [addingMember, setAddingMember] = useState(false)
   const [credentialsShown, setCredentialsShown] = useState<{ email: string; password: string } | null>(null)
   const [credentialsCopied, setCredentialsCopied] = useState(false)
+
+  const [resetModal, setResetModal] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [resetResult, setResetResult] = useState<string | null>(null)
+
+  const isDemoAdmin = user?.email === "yassine@example.com"
 
   const loadGroup = async () => {
     if (!activeGroupId) return
@@ -100,6 +106,24 @@ export function SettingsPage() {
     await api.deleteGroup(activeGroupId)
     await refreshUser()
     navigate("/dashboard")
+  }
+
+  const handleResetDb = async () => {
+    setResetting(true)
+    setResetResult(null)
+    try {
+      const res = await api.resetDemoDatabase()
+      setResetResult(`OK — ${res.users} joueurs, ${res.matches} matchs recrees.`)
+      // Force a full reload so every page (dashboard, matches, etc.) refetches
+      setTimeout(() => {
+        window.location.href = "/dashboard"
+      }, 1200)
+    } catch (err: any) {
+      setResetResult(`Erreur : ${err.message}`)
+    } finally {
+      setResetting(false)
+      setResetModal(false)
+    }
   }
 
   const handleAddMember = async () => {
@@ -312,6 +336,47 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
+      {isDemoAdmin && (
+        <Card className="border-orange-500/50">
+          <CardHeader>
+            <CardTitle className="text-orange-500 flex items-center gap-2">
+              <FlaskConical className="h-5 w-5" />
+              Zone de test
+            </CardTitle>
+            <CardDescription>
+              Reservee au compte de demo. Remet la base dans son etat initial
+              (12 joueurs, 4 matchs, credentials par defaut).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Utile si plusieurs testeurs ont modifie les matchs/votes et qu'on
+              veut repartir d'un etat propre pour une nouvelle demo.
+            </p>
+            {resetResult && (
+              <div
+                className={`text-sm p-3 rounded-lg ${
+                  resetResult.startsWith("OK")
+                    ? "bg-green-500/10 text-green-500"
+                    : "bg-destructive/10 text-destructive"
+                }`}
+              >
+                {resetResult}
+              </div>
+            )}
+            <Button
+              variant="outline"
+              className="border-orange-500 text-orange-500 hover:bg-orange-500/10"
+              onClick={() => setResetModal(true)}
+              disabled={resetting}
+            >
+              <Undo2 className="mr-2 h-4 w-4" />
+              Reset de la base de demo
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {isAdmin && (
         <Card className="border-destructive/50">
           <CardHeader>
@@ -413,6 +478,34 @@ export function SettingsPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Reset DB confirmation modal */}
+      <Modal open={resetModal} onClose={() => setResetModal(false)} title="Reset de la base de demo ?">
+        <div className="space-y-4">
+          <div className="bg-orange-500/10 border border-orange-500/40 text-orange-500 text-sm p-3 rounded-lg">
+            <strong>Attention :</strong> tous les matchs, votes et joueurs crees
+            pendant les tests seront <strong>supprimes</strong> et remplaces par
+            l'etat initial (12 joueurs, 4 matchs, password123 pour tout le monde).
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Cette action est pensee pour repartir propre entre deux sessions de
+            demo. Les comptes ne sont <em>pas</em> deconnectes, mais tout le contenu sera reinitialise.
+          </p>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setResetModal(false)} disabled={resetting}>
+              Annuler
+            </Button>
+            <Button
+              className="bg-orange-500 hover:bg-orange-600 text-white"
+              onClick={handleResetDb}
+              disabled={resetting}
+            >
+              {resetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Undo2 className="mr-2 h-4 w-4" />}
+              Confirmer le reset
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   )
